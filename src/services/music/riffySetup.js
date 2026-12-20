@@ -1,3 +1,4 @@
+
 import { createRequire } from 'module';
 import { GatewayDispatchEvents } from 'discord.js';
 import { logger } from '../../utils/logger.js';
@@ -9,25 +10,27 @@ const { Riffy } = require('riffy');
 
 export function initializeMusic(client) {
     if (!lavalinkConfig.nodes?.length) {
-        logger.error('No Lavalink nodes configured. Add lavalink/nodes.json, set LAVALINK_NODES, or set LAVALINK_HOST in your environment.');
+        logger.error('No Lavalink nodes configured.');
         return;
     }
 
     client.riffy = new Riffy(client, lavalinkConfig.nodes, {
         send: (payload) => {
             const guildId = payload.d?.guild_id;
-            if (!guildId) {
-                return;
-            }
+            if (!guildId) return;
 
             const guild = client.guilds.cache.get(guildId);
+
             if (guild?.shard) {
                 guild.shard.send(payload);
                 return;
             }
 
             const shardCount = client.ws.shards.size || 1;
-            const shardId = Number((BigInt(guildId) >> 22n) % BigInt(shardCount));
+            const shardId = Number(
+                (BigInt(guildId) >> 22n) % BigInt(shardCount)
+            );
+
             client.ws.shards.get(shardId)?.send(payload);
         },
         defaultSearchPlatform: lavalinkConfig.defaultSearchPlatform,
@@ -45,17 +48,40 @@ export function initializeMusic(client) {
                 GatewayDispatchEvents.VoiceStateUpdate,
                 GatewayDispatchEvents.VoiceServerUpdate,
             ].includes(packet.t)
-        ) {
-            return;
-        }
+        ) return;
+
         client.riffy.updateVoiceState(packet);
+    });
+
+    client.riffy.on('nodeConnect', (node) => {
+        logger.info(`Lavalink connected: ${node.name}`);
+    });
+
+    client.riffy.on('nodeDisconnect', (node, reason) => {
+        logger.warn(
+            `Lavalink disconnected: ${node.name} | Reason: ${
+                reason?.reason || JSON.stringify(reason) || 'Unknown'
+            }`
+        );
+    });
+
+    client.riffy.on('nodeError', (node, error) => {
+        logger.error(
+            `Lavalink error: ${node.name} | ${error?.stack || error?.message || error}`
+        );
+    });
+
+    client.riffy.on('nodeReconnect', (node) => {
+        logger.info(`Lavalink reconnecting: ${node.name}`);
     });
 
     client.riffy.on('playerError', (player, error) => {
         logger.error(`Music player error in guild ${player.guildId}:`, error);
     });
 
-    logger.info(`Music initialized with ${lavalinkConfig.nodes.length} Lavalink node(s).`);
+    logger.info(
+        `Music initialized with ${lavalinkConfig.nodes.length} Lavalink node(s).`
+    );
 }
 
 export function initRiffyAfterReady(client) {
