@@ -35,6 +35,9 @@ export function initializeMusic(client) {
         },
         defaultSearchPlatform: lavalinkConfig.defaultSearchPlatform,
         restVersion: lavalinkConfig.restVersion,
+        // Riffy removes a node for good after 3 drops by default; public nodes flap.
+        reconnectTries: Infinity,
+        reconnectTimeout: 30000,
         bypassChecks: {
             nodeFetchInfo: true,
         },
@@ -51,28 +54,6 @@ export function initializeMusic(client) {
         ) return;
 
         client.riffy.updateVoiceState(packet);
-    });
-
-    client.riffy.on('nodeConnect', (node) => {
-        logger.info(`Lavalink connected: ${node.name}`);
-    });
-
-    client.riffy.on('nodeDisconnect', (node, reason) => {
-        logger.warn(
-            `Lavalink disconnected: ${node.name} | Reason: ${
-                reason?.reason || JSON.stringify(reason) || 'Unknown'
-            }`
-        );
-    });
-
-    client.riffy.on('nodeError', (node, error) => {
-        logger.error(
-            `Lavalink error: ${node.name} | ${error?.stack || error?.message || error}`
-        );
-    });
-
-    client.riffy.on('nodeReconnect', (node) => {
-        logger.info(`Lavalink reconnecting: ${node.name}`);
     });
 
     client.riffy.on('playerError', (player, error) => {
