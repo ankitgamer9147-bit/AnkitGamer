@@ -107,6 +107,10 @@ export function setupPlayerHandler(client) {
     });
 
     client.riffy.on('nodeError', (node, error) => {
+        // Nodes running the SponsorBlock plugin send extra events Riffy doesn't know.
+        if (/unknown event: '(SegmentsLoaded|SegmentSkipped|ChaptersLoaded|ChapterStarted)'/.test(error?.message)) {
+            return;
+        }
         if (!shouldLogNodeEvent(node.name)) {
             return;
         }
